@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="细胞计数器">
+  <title>细胞计数器</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; font-size: 15px; background: #f5f5f7; color: #1d1d1f; padding: 16px; max-width: 600px; margin: 0 auto; }
+    h1 { font-size: 20px; font-weight: 600; margin-bottom: 16px; color: #1d1d1f; }
+    .card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .card-title { font-size: 12px; color: #888; margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid4 { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; margin-bottom: 12px; }
+    .field { display: flex; flex-direction: column; gap: 4px; }
+    .field label { font-size: 12px; color: #888; }
+    input[type=number] { width: 100%; border: 1px solid #e0e0e0; border-radius: 8px; padding: 8px 10px; font-size: 15px; background: #f9f9f9; color: #1d1d1f; -webkit-appearance: none; }
+    input[type=number]:focus { outline: none; border-color: #0071e3; background: #fff; }
+    .metrics { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 14px; }
+    .metric { background: #fff; border-radius: 14px; padding: 14px 16px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .metric-label { font-size: 12px; color: #888; margin-bottom: 4px; }
+    .metric-value { font-size: 20px; font-weight: 600; color: #1d1d1f; }
+    .metric-unit { font-size: 11px; color: #aaa; margin-top: 2px; }
+    .tab-row { display: flex; gap: 0; margin-bottom: 14px; background: #e8e8ed; border-radius: 9px; padding: 2px; }
+    .tab { flex: 1; border: none; background: transparent; color: #666; border-radius: 7px; padding: 7px 0; font-size: 14px; cursor: pointer; transition: all 0.2s; }
+    .tab.active { background: #fff; color: #1d1d1f; font-weight: 500; box-shadow: 0 1px 3px rgba(0,0,0,0.12); }
+    .result-card { background: #fff; border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 4px rgba(0,0,0,0.08); }
+    .result-title { font-size: 14px; font-weight: 600; margin-bottom: 12px; color: #1d1d1f; }
+    .row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 0.5px solid #f0f0f0; }
+    .row:last-of-type { border-bottom: none; }
+    .row-label { font-size: 13px; color: #888; }
+    .row-value { font-size: 13px; font-weight: 500; color: #1d1d1f; }
+    .warn { font-size: 12px; color: #ff6b00; margin-top: 10px; padding: 8px 10px; background: #fff3e8; border-radius: 8px; }
+    .empty { font-size: 13px; color: #aaa; text-align: center; padding: 8px 0; }
+    .highlight { color: #0071e3; }
+  </style>
+</head>
+<body>
+
+<h1>细胞计数器</h1>
+
+<div class="card">
+  <div class="card-title">步骤 1 — 输入四个大格细胞数</div>
+  <div class="grid4">
+    <div class="field"><label>大格 A</label><input type="number" id="q1" min="0" placeholder="0" oninput="calc()"></div>
+    <div class="field"><label>大格 B</label><input type="number" id="q2" min="0" placeholder="0" oninput="calc()"></div>
+    <div class="field"><label>大格 C</label><input type="number" id="q3" min="0" placeholder="0" oninput="calc()"></div>
+    <div class="field"><label>大格 D</label><input type="number" id="q4" min="0" placeholder="0" oninput="calc()"></div>
+  </div>
+  <div class="grid2">
+    <div class="field"><label>稀释倍数（未稀释填1）</label><input type="number" id="dilution" min="1" value="1" oninput="calc()"></div>
+    <div class="field"><label>原液总体积（mL）</label><input type="number" id="totalVol" min="0" step="0.1" value="1" oninput="calc()"></div>
+  </div>
+</div>
+
+<div class="metrics">
+  <div class="metric">
+    <div class="metric-label">细胞浓度</div>
+    <div class="metric-value highlight" id="conc">—</div>
+    <div class="metric-unit">个/mL</div>
+  </div>
+  <div class="metric">
+    <div class="metric-label">原液总细胞数</div>
+    <div class="metric-value" id="total">—</div>
+    <div class="metric-unit">个</div>
+  </div>
+</div>
+
+<div class="card">
+  <div class="card-title">步骤 2 — 选择铺板规格</div>
+  <div class="tab-row">
+    <button class="tab active" onclick="setPlate('6')" id="tab6">6 孔板</button>
+    <button class="tab" onclick="setPlate('96')" id="tab96">96 孔板</button>
+  </div>
+
+  <div id="plate6">
+    <div class="grid2" style="margin-bottom:10px;">
+      <div class="field"><label>目标细胞数 / 孔</label><input type="number" id="target6" value="200000" oninput="calc()"></div>
+      <div class="field"><label>培养基总体积 / 孔（mL）</label><input type="number" id="vol6" value="2" step="0.1" oninput="calc()"></div>
+    </div>
+    <div class="field"><label>铺孔数</label><input type="number" id="wells6" value="6" min="1" max="6" oninput="calc()"></div>
+  </div>
+
+  <div id="plate96" style="display:none;">
+    <div class="grid2" style="margin-bottom:10px;">
+      <div class="field"><label>目标细胞数 / 孔</label><input type="number" id="target96" value="5000" oninput="calc()"></div>
+      <div class="field"><label>培养基总体积 / 孔（µL）</label><input type="number" id="vol96" value="100" step="10" oninput="calc()"></div>
+    </div>
+    <div class="field"><label>铺孔数</label><input type="number" id="wells96" value="96" min="1" max="96" oninput="calc()"></div>
+  </div>
+</div>
+
+<div class="result-card">
+  <div class="result-title" id="resultTitle">铺板方案</div>
+  <div id="resultRows"><div class="empty">请先输入计数数据</div></div>
+</div>
+
+<script>
+  let plate = '6';
+
+  function setPlate(p) {
+    plate = p;
+    document.getElementById('plate6').style.display = p==='6' ? '' : 'none';
+    document.getElementById('plate96').style.display = p==='96' ? '' : 'none';
+    document.getElementById('tab6').className = 'tab' + (p==='6' ? ' active' : '');
+    document.getElementById('tab96').className = 'tab' + (p==='96' ? ' active' : '');
+    calc();
+  }
+
+  function fmt(n) {
+    if (n >= 1e6) return (n/1e6).toFixed(2) + ' × 10⁶';
+    if (n >= 1e4) return (n/1e4).toFixed(2) + ' × 10⁴';
+    return Math.round(n).toLocaleString();
+  }
+
+  function calc() {
+    const q1 = parseFloat(document.getElementById('q1').value)||0;
+    const q2 = parseFloat(document.getElementById('q2').value)||0;
+    const q3 = parseFloat(document.getElementById('q3').value)||0;
+    const q4 = parseFloat(document.getElementById('q4').value)||0;
+    const dil = parseFloat(document.getElementById('dilution').value)||1;
+    const tvol = parseFloat(document.getElementById('totalVol').value)||1;
+
+    const total4 = q1+q2+q3+q4;
+    if (total4 === 0) {
+      document.getElementById('conc').textContent = '—';
+      document.getElementById('total').textContent = '—';
+      document.getElementById('resultRows').innerHTML = '<div class="empty">请先输入计数数据</div>';
+      return;
+    }
+
+    const avg = total4 / 4;
+    const conc = avg * 1e4 * dil;
+    const totalCells = conc * tvol;
+
+    document.getElementById('conc').textContent = fmt(conc);
+    document.getElementById('total').textContent = fmt(totalCells);
+
+    let rows = '';
+    let warn = '';
+
+    if (plate === '6') {
+      const target = parseFloat(document.getElementById('target6').value)||200000;
+      const wellVol = parseFloat(document.getElementById('vol6').value)||2;
+      const wells = parseFloat(document.getElementById('wells6').value)||6;
+      const volCells = (target * wells) / conc;
+      const volMedia = wells * wellVol - volCells;
+
+      rows = `
+        <div class="row"><span class="row-label">每孔目标细胞数</span><span class="row-value">${fmt(target)} 个</span></div>
+        <div class="row"><span class="row-label">铺孔数</span><span class="row-value">${wells} 孔</span></div>
+        <div class="row"><span class="row-label">需取细胞悬液</span><span class="row-value highlight">${volCells.toFixed(3)} mL</span></div>
+        <div class="row"><span class="row-label">加培养基</span><span class="row-value">${volMedia > 0 ? volMedia.toFixed(3)+' mL' : '—'}</span></div>
+        <div class="row"><span class="row-label">每孔总体积</span><span class="row-value">${wellVol} mL</span></div>
+      `;
+      if (volCells > tvol) warn = '⚠️ 所需细胞悬液超出原液总量，请重新确认';
+      if (volMedia < 0) warn = '⚠️ 细胞浓度过高，建议先稀释再铺板';
+      document.getElementById('resultTitle').textContent = '铺板方案 — 6 孔板';
+
+    } else {
+      const target = parseFloat(document.getElementById('target96').value)||5000;
+      const wellVol = parseFloat(document.getElementById('vol96').value)||100;
+      const wells = parseFloat(document.getElementById('wells96').value)||96;
+      const volCellsML = (target * wells) / conc;
+      const volCellsUL = volCellsML * 1000;
+      const volMediaUL = wells * wellVol - volCellsUL;
+
+      rows = `
+        <div class="row"><span class="row-label">每孔目标细胞数</span><span class="row-value">${fmt(target)} 个</span></div>
+        <div class="row"><span class="row-label">铺孔数</span><span class="row-value">${wells} 孔</span></div>
+        <div class="row"><span class="row-label">需取细胞悬液</span><span class="row-value highlight">${volCellsUL.toFixed(1)} µL</span></div>
+        <div class="row"><span class="row-label">加培养基</span><span class="row-value">${volMediaUL > 0 ? volMediaUL.toFixed(1)+' µL' : '—'}</span></div>
+        <div class="row"><span class="row-label">每孔总体积</span><span class="row-value">${wellVol} µL</span></div>
+      `;
+      if (volCellsML > tvol) warn = '⚠️ 所需细胞悬液超出原液总量，请重新确认';
+      if (volMediaUL < 0) warn = '⚠️ 细胞浓度过高，建议先稀释再铺板';
+      document.getElementById('resultTitle').textContent = '铺板方案 — 96 孔板';
+    }
+
+    document.getElementById('resultRows').innerHTML = rows + (warn ? `<div class="warn">${warn}</div>` : '');
+  }
+</script>
+
+</body>
+</html>
